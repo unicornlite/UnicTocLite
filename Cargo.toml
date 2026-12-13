@@ -1,0 +1,24 @@
+[package]
+name = "unictoc"
+version = "0.1.0"
+edition = "2021"
+description = "Toolkit TikTok LIVE lokal: dashboard, alert, goal, dan overlay OBS dalam satu binary Rust."
+license = "MIT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tungstenite = { version = "0.26", default-features = false, features = ["rustls-tls-webpki-roots", "handshake"] }
+# Integrasi: klien HTTP/HTTPS Spotify dan webhook, hash auth OBS/Streamer.bot
+# dan PKCE, base64, acak aman PKCE (getrandom sudah ikut lewat tungstenite).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+# Penyedia TLS ring: ureq 3.6 bawaan menarik aws-lc (build C berat, susah di
+# Windows gnu), dan tungstenite tidak membawa penyedia sama sekali sehingga
+# wss tanpa ini panik. integrations::new memasangnya sebagai default.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+sha2 = "0.10"
+base64 = "0.23"
+getrandom = "0.3"
+
+[profile.release]
+opt-level = 3

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Actions": [
+    {
+      "Controllers": [
+        "Keypad"
+      ],
+      "Icon": "icons/spin",
+      "Name": "Putar Roda",
+      "States": [
+        {
+          "Image": "icons/spin"
+        }
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Putar roda hadiah UnicToc",
+      "UUID": "com.unictoc.control.spin"
+    },
+    {
+      "Controllers": [
+        "Keypad"
+      ],
+      "Icon": "icons/simulate-start",
+      "Name": "Simulator Mulai",
+      "States": [
+        {
+          "Image": "icons/simulate-start"
+        }
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Mulai simulator event UnicToc",
+      "UUID": "com.unictoc.control.simulate-start"
+    },
+    {
+      "Controllers": [
+        "Keypad"
+      ],
+      "Icon": "icons/simulate-stop",
+      "Name": "Simulator Berhenti",
+      "States": [
+        {
+          "Image": "icons/simulate-stop"
+        }
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Berhentikan simulator event UnicToc",
+      "UUID": "com.unictoc.control.simulate-stop"
+    },
+    {
+      "Controllers": [
+        "Keypad"
+      ],
+      "Icon": "icons/reset",
+      "Name": "Reset Sesi",
+      "States": [
+        {
+          "Image": "icons/reset"
+        }
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Reset statistik sesi UnicToc",
+      "UUID": "com.unictoc.control.reset"
+    },
+    {
+      "Controllers": [
+        "Keypad"
+      ],
+      "Icon": "icons/subathon-add",
+      "Name": "Subathon +60 Detik",
+      "States": [
+        {
+          "Image": "icons/subathon-add"
+        }
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Tambah 60 detik ke subathon UnicToc",
+      "UUID": "com.unictoc.control.subathon-add"
+    },
+    {
+      "Controllers": [
+        "Keypad"
+      ],
+      "Icon": "icons/countdown-start",
+      "Name": "Countdown Mulai",
+      "States": [
+        {
+          "Image": "icons/countdown-start"
+        }
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Mulai countdown UnicToc",
+      "UUID": "com.unictoc.control.countdown-start"
+    }
+  ],
+  "Author": "UnicToc",
+  "Category": "UnicToc",
+  "CategoryIcon": "icons/plugin",
+  "CodePath": "plugin.html",
+  "Description": "Tombol Stream Deck untuk UnicToc lokal: roda, simulator, reset, subathon, dan countdown lewat http://127.0.0.1:3000/api/control.",
+  "Icon": "icons/plugin",
+  "Name": "UnicToc",
+  "OS": [
+    {
+      "MinimumVersion": "10",
+      "Platform": "windows"
+    },
+    {
+      "MinimumVersion": "10.11",
+      "Platform": "mac"
+    }
+  ],
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "4.1"
+  },
+  "UUID": "com.unictoc.control",
+  "Version": "0.1.0.0"
+}

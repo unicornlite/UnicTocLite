@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnicToc Overlay</title>
+<style>
+  :root { color-scheme: dark; --accent: #fb4d78; --rose: #e91e54; --mint: #2fd68f; --accent-ink: #fff; --text: #fff; --muted: #c9c3d4; --card: rgba(23,22,29,.82); }
+  * { box-sizing: border-box; }
+  html, body { background: transparent; }
+  body {
+    margin: 0; overflow: hidden; color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.35);
+  }
+  body.dock { background: #131218; text-shadow: none; overflow: auto; }
+  [hidden] { display: none !important; }
+  .card {
+    background: var(--card); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 16px; padding: 16px 18px;
+  }
+  body.dock .card { background: #1d1c24; border-color: #322f3d; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: 0; font-weight: 500; color: var(--muted); }
+  .corner { position: fixed; left: 16px; top: 16px; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: hidden; }
+  .center { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .empty { color: var(--muted); font-size: 16px; margin: 4px 0; }
+  .big { font-size: clamp(44px, 10vw, 96px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .sub { color: var(--muted); font-size: 18px; margin-top: 6px; overflow-wrap: anywhere; }
+  .bar { margin-top: 7px; height: 12px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.18); }
+  .bar .fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--rose), var(--accent)); transition: width .4s ease; }
+  .goal .pct { color: var(--accent); font-weight: 800; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .goal { padding: 9px 0; }
+  .goal + .goal { border-top: 1px solid rgba(255,255,255,.14); }
+  .goal .row, .rank .row { display: flex; align-items: baseline; gap: 8px; }
+  .goal .name { font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
+  .goal .nums, .rank .nums { margin-left: auto; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .goal .nums b { color: var(--text); font-size: 17px; }
+  .goal.pill .bar { height: 22px; border: 2px solid rgba(251,77,120,.7); }
+  .goal.minimal .bar { display: none; }
+  .goal.minimal .name { font-weight: 600; }
+
+  .rank { padding: 7px 0; font-size: 17px; }
+  .rank + .rank { border-top: 1px solid rgba(255,255,255,.12); }
+  .rank .no { color: var(--accent); font-weight: 800; width: 30px; flex: none; font-variant-numeric: tabular-nums; }
+  .rank .who { font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+  .rank .meta { color: var(--muted); font-size: 13.5px; }
+  .rank.first .who { color: var(--accent); font-size: 20px; }
+
+  #alerts { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 32px; pointer-events: none; }
+  .alert-card {
+    min-width: min(420px, 100%); max-width: 640px; text-align: center;
+    padding: 22px 30px 24px; border-radius: 18px; background: rgba(23,22,29,.85);
+    border: 2px solid rgba(251,77,120,.85); box-shadow: 0 18px 48px rgba(0,0,0,.45);
+    animation: alert-in .32s cubic-bezier(.2,.9,.3,1.2) both;
+  }
+  .alert-card.leaving { animation: alert-out .3s ease both; }
+  .alert-card .kind { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); text-shadow: none; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+  .alert-card .name { margin-top: 10px; font-size: 34px; line-height: 1.12; font-weight: 800; overflow-wrap: anywhere; }
+  .alert-card .detail { margin-top: 6px; font-size: 20px; color: var(--muted); overflow-wrap: anywhere; }
+  #alerts.fullscreen { align-items: center; padding: 0; }
+  #alerts.fullscreen .alert-card {
+    width: 100vw; height: 100vh; max-width: none; border: 0; border-radius: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 42%, rgba(251,77,120,.34), rgba(23,22,29,.88) 62%);
+  }
+  #alerts.fullscreen .name { font-size: clamp(48px, 9vw, 120px); }
+  #alerts.fullscreen .detail { font-size: clamp(22px, 3.4vw, 42px); }
+  #alerts.fullscreen .kind { font-size: 17px; padding: 6px 18px; }
+  @keyframes alert-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes alert-out { from { opacity: 1; } to { opacity: 0; transform: translateY(10px) scale(.98); } }
+
+  #chat { position: fixed; left: 0; bottom: 0; width: min(480px, 100vw); display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; pointer-events: none; }
+  body.dock #chat { position: static; width: auto; justify-content: flex-start; pointer-events: auto; }
+  .chat-item { align-self: flex-start; max-width: 100%; display: flex; gap: 9px; align-items: baseline; padding: 7px 13px 8px; border-radius: 12px; background: rgba(23,22,29,.62); line-height: 1.35; overflow-wrap: anywhere; }
+  body.dock .chat-item { background: #1d1c24; align-self: stretch; }
+  #chat.slide .chat-item { animation: chat-in .22s ease both; }
+  #chat.mini .chat-item { padding: 3px 9px 4px; border-radius: 8px; line-height: 1.25; }
+  .chat-item .avatar { width: 1.5em; height: 1.5em; border-radius: 50%; flex: none; align-self: center; display: flex; align-items: center; justify-content: center; background: rgba(251,77,120,.2); border: 1px solid rgba(251,77,120,.65); color: var(--accent); font-size: .78em; font-weight: 800; }
+  .chat-item .name { color: var(--accent); font-weight: 800; margin-right: 8px; }
+  .chat-item .role { font-size: .68em; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; border: 1px solid rgba(255,255,255,.4); border-radius: 999px; padding: 1px 7px; margin-right: 8px; color: var(--muted); white-space: nowrap; }
+  @keyframes chat-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .frame { position: fixed; inset: 10px; border: 6px solid var(--accent); border-radius: 22px; pointer-events: none; }
+  .frame .title { position: absolute; left: 22px; top: -19px; padding: 5px 16px; border-radius: 999px; background: rgba(23,22,29,.9); font-size: 20px; font-weight: 800; max-width: calc(100% - 44px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .banner { position: fixed; left: 0; right: 0; bottom: 0; padding: 16px 28px; background: rgba(23,22,29,.88); border-top: 3px solid var(--accent); font-size: clamp(20px, 3.4vw, 36px); font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+
+  .counters { position: fixed; left: 16px; top: 16px; right: 16px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .counter { background: var(--card); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 12px 18px; min-width: 132px; }
+  .counter .label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .counter .value { font-size: 38px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+  .wheel-wrap { text-align: center; }
+  .wheel-stage { position: relative; width: min(78vmin, 640px); height: min(78vmin, 640px); margin: 0 auto; }
+  .wheel { position: absolute; inset: 0; border-radius: 50%; border: 8px solid rgba(23,22,29,.92); box-shadow: 0 20px 60px rgba(0,0,0,.5); overflow: hidden; }
+  .wheel .seg-label { position: absolute; left: 50%; top: 50%; width: 46%; transform-origin: 0 50%; text-align: right; padding-right: 18px; font-weight: 800; font-size: clamp(13px, 2.6vmin, 21px); color: #17161d; text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wheel-hub { position: absolute; left: 50%; top: 50%; width: 17%; height: 17%; transform: translate(-50%,-50%); border-radius: 50%; background: #17161d; border: 4px solid var(--accent); }
+  .wheel-pointer { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-top: 34px solid var(--accent); filter: drop-shadow(0 3px 4px rgba(0,0,0,.6)); z-index: 2; }
+  .wheel-result { margin-top: 20px; font-size: clamp(24px, 4.5vmin, 42px); font-weight: 800; overflow-wrap: anywhere; }
+  .wheel-result b { color: var(--accent); }
+
+  .jar-row { display: flex; gap: 22px; align-items: flex-end; }
+  .jar { position: relative; width: 190px; height: 280px; flex: none; border: 5px solid rgba(255,255,255,.75); border-top-width: 12px; border-radius: 18px 18px 30px 30px; overflow: hidden; background: rgba(255,255,255,.07); }
+  .jar .fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, rgba(251,77,120,.55), rgba(122,163,43,.9)); transition: height .6s ease; }
+  .jar .coin { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #f2d06b; border: 2px solid #a8841e; }
+  .battle .side { padding: 12px 0; }
+  .battle .side .name { font-size: 24px; font-weight: 800; overflow-wrap: anywhere; }
+  .battle .side .score { font-size: 40px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .battle .versus { text-align: center; color: var(--muted); font-weight: 800; letter-spacing: .2em; }
+
+  #snow { position: fixed; inset: 0; }
+  .snow-tag { position: fixed; padding: 4px 12px; border-radius: 999px; background: rgba(23,22,29,.75); border: 1px solid rgba(255,255,255,.5); font-weight: 700; pointer-events: none; animation: tag-fall 5s linear both; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @keyframes tag-fall { from { transform: translateY(-40px); opacity: 0; } 12% { opacity: 1; } to { transform: translateY(55vh); opacity: 0; } }
+
+  /* Overlay terbang: bentuk CSS dan SVG, tanpa aset luar. */
+  #fx-stage { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  .fx-cannon { position: absolute; left: 4vw; bottom: 6vh; display: flex; align-items: center; gap: 12px;
+    max-width: min(430px, 82vw); padding: 12px 20px 12px 12px; border-radius: 999px;
+    background: rgba(23,22,29,.9); border: 2px solid var(--accent); box-shadow: 0 14px 36px rgba(0,0,0,.42);
+    animation: fx-cannon 3.4s cubic-bezier(.16,.72,.24,1) both; will-change: transform, opacity; }
+  .fx-cannon .initial { width: 56px; height: 56px; flex: none; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; background: var(--rose); color: #fff; text-shadow: none;
+    font-size: 24px; font-weight: 800; }
+  .fx-cannon .gift { font-size: 24px; line-height: 1.1; font-weight: 800; overflow-wrap: anywhere; }
+  .fx-cannon .who { color: var(--muted); font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+  @keyframes fx-cannon {
+    0% { opacity: 0; transform: translate(0, 12vh) scale(.72) rotate(-7deg); }
+    14% { opacity: 1; }
+    46% { transform: translate(var(--dx), var(--peak)) scale(1.04) rotate(3deg); }
+    78% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--end-x), var(--end-y)) scale(.94) rotate(-2deg); }
+  }
+  .fx-heart { position: absolute; bottom: -8vh; animation: fx-heart var(--dur) ease-in both; will-change: transform, opacity; }
+  .fx-heart svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
+  @keyframes fx-heart {
+    0% { opacity: 0; transform: translate(0, 0) scale(.55) rotate(-10deg); }
+    12% { opacity: 1; }
+    55% { transform: translate(var(--sway), -52vh) scale(1) rotate(9deg); }
+    100% { opacity: 0; transform: translate(var(--dx), -108vh) scale(1.08) rotate(-6deg); }
+  }
+  .fx-bubble { position: absolute; bottom: -4vh; max-width: min(360px, 76vw); padding: 11px 18px 13px;
+    border-radius: 22px; background: rgba(23,22,29,.9); border: 2px solid var(--bubble-line);
+    box-shadow: 0 12px 32px rgba(0,0,0,.38); animation: fx-bubble var(--dur) ease-out both; will-change: transform, opacity; }
+  .fx-bubble::after { content: ""; position: absolute; left: 30px; bottom: -9px; width: 14px; height: 14px;
+    background: rgba(23,22,29,.9); border-right: 2px solid var(--bubble-line); border-bottom: 2px solid var(--bubble-line);
+    transform: rotate(45deg); }
+  .fx-bubble .who { color: var(--bubble-line); font-size: 13px; font-weight: 800; overflow-wrap: anywhere; }
+  .fx-bubble .word { font-size: 25px; line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
+  @keyframes fx-bubble {
+    0% { opacity: 0; transform: translate(0, 4vh) scale(.8) rotate(-3deg); }
+    12% { opacity: 1; transform: translate(var(--sway), -16vh) scale(1.04) rotate(2deg); }
+    82% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), -88vh) scale(.96) rotate(-2deg); }
+  }
+  .fx-firework { position: absolute; bottom: 0; width: 2px; height: 100%; }
+  .fx-rocket { position: absolute; left: -7px; bottom: 0; width: 14px; height: 52px; border-radius: 7px 7px 3px 3px;
+    background: linear-gradient(90deg, #d8d2e3, #fff 48%, #a99fba); animation: fx-rocket .92s cubic-bezier(.2,.7,.3,1) both; }
+  .fx-rocket::before { content: ""; position: absolute; left: 0; top: -20px; border-left: 7px solid transparent;
+    border-right: 7px solid transparent; border-bottom: 22px solid var(--burst); }
+  .fx-rocket::after { content: ""; position: absolute; left: 3px; bottom: -30px; width: 8px; height: 32px;
+    border-radius: 50%; background: linear-gradient(#fff3b0, #f2c14e 45%, transparent); }
+  @keyframes fx-rocket {
+    0% { opacity: 0; transform: translateY(8vh); } 10% { opacity: 1; }
+    92% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--rise)); }
+  }
+  .fx-burst { position: absolute; left: 0; bottom: var(--burst-y); }
+  .fx-particle { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--particle); box-shadow: 0 0 12px var(--particle); opacity: 0;
+    animation: fx-particle 1.55s cubic-bezier(.08,.72,.25,1) .92s both; }
+  @keyframes fx-particle {
+    0% { opacity: 1; transform: translate(0, 0) scale(1.25); }
+    68% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.35); }
+  }
+  .fx-firework-name { position: absolute; left: 0; bottom: calc(var(--burst-y) - 72px); transform: translateX(-50%);
+    max-width: 72vw; padding: 7px 16px; border-radius: 999px; background: rgba(23,22,29,.9);
+    border: 2px solid var(--burst); font-size: 22px; font-weight: 800; text-align: center;
+    overflow-wrap: anywhere; opacity: 0; animation: fx-firework-name 1.9s ease .92s both; }
+  @keyframes fx-firework-name {
+    0% { opacity: 0; transform: translate(-50%, 14px) scale(.85); }
+    16%, 78% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -10px) scale(.96); }
+  }
+
+  .dock-wrap { max-width: 900px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .dock-wrap h1 { font-size: 19px; margin: 2px 0; }
+  .dock-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px,1fr)); gap: 10px; }
+  .dock-stats .counter { min-width: 0; }
+  .dock-stats .counter .value { font-size: 28px; }
+  .activity .item { padding: 8px 2px; font-size: 15px; overflow-wrap: anywhere; }
+  .activity .item + .item { border-top: 1px solid rgba(255,255,255,.1); }
+  .activity .meta { color: #8d869c; font-size: 12.5px; }
+  .activity .kind { color: var(--accent); font-weight: 800; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; margin-right: 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .alert-card, .alert-card.leaving, #chat.slide .chat-item, .snow-tag { animation: none; }
+    .bar .fill, .jar .fill { transition: none; }
+  }
+  .wordmark{white-space:nowrap}.wordmark sup{font-size:.58em;font-weight:700;line-height:0;position:relative;top:-.58em;margin-left:1px;color:#f04d75}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+const params = new URLSearchParams(window.location.search);
+const path = window.location.pathname.replace(/\/+$/, "") || "/";
+const mode = params.get("mode") || (path === "/dock" ? "dock"
+  : path.startsWith("/dock/") ? "dock-" + path.slice(6)
+  : path.startsWith("/overlay/") ? path.slice(9) : "alerts");
+const isDock = mode.startsWith("dock");
+if (isDock) document.body.classList.add("dock");
+
+const num = v => Number(v) || 0;
+const nf = new Intl.NumberFormat("id-ID");
+const fmt = n => nf.format(num(n));
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = String(text);
+  return n;
+}
+const app = () => document.getElementById("app");
+const timeMs = v => { const n = num(v); return n > 0 && n < 1e11 ? n * 1000 : n; };
+function hms(totalSec) {
+  const s = Math.max(0, Math.ceil(num(totalSec))), p = n => String(n).padStart(2, "0");
+  return p(Math.floor(s / 3600)) + ":" + p(Math.floor(s % 3600 / 60)) + ":" + p(s % 60);
+}
+function remaining(timer) {
+  if (!timer) return 0;
+  if (timer.active && !timer.paused && timer.endsAt) return Math.max(0, (timeMs(timer.endsAt) - Date.now()) / 1000);
+  return num(timer.remainingSec);
+}
+const clock = v => timeMs(v) ? new Date(timeMs(v)).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+
+const STATS = { viewers: "Penonton", peakViewers: "Puncak penonton", likes: "Like", gifts: "Gift", coins: "Koin", follows: "Follow", shares: "Share", members: "Masuk", chats: "Chat", subs: "Subscriber", pointsEarned: "Poin" };
+const GOALS = [["likes","Like"],["follows","Follow"],["gifts","Gift"],["coins","Koin"],["shares","Share"],["viewers","Penonton"],["subs","Subscriber"],["points","Poin"],["custom1","Custom 1"],["custom2","Custom 2"],["custom3","Custom 3"]];
+const KINDS = { chat: "Chat", gift: "Gift", like: "Like", follow: "Follow", share: "Share", member: "Masuk", roomUser: "Penonton", subscribe: "Subscribe", system: "Sistem" };
+
+let counters = {}, config = null, games = {}, countdown = null;
+let events = [], viewers = [], songQueue = [], statusData = {}, snap = {};
+const screenName = params.get("screen") || "default";
+const userName = ev => ev.user ? (ev.user.nickname || ev.user.uniqueId || "Penonton") : "Sistem";
+const userKey = ev => (ev.user && (ev.user.uniqueId || ev.user.nickname)) || userName(ev);
+const overlayCfg = () => (config && config.overlay) || {};
+function eventDetail(ev) {
+  if (ev.text) return String(ev.text);
+  return { gift: "Mengirim " + (ev.giftName || "gift"), follow: "Mulai mengikuti", like: "Memberi like",
+    share: "Membagikan live ini", member: "Masuk ke live", subscribe: "Berlangganan",
+    roomUser: ev.total === null || ev.total === undefined ? "Jumlah penonton berubah" : fmt(ev.total) + " penonton",
+    system: "Peristiwa sistem" }[ev.type] || "";
+}
+function goalCurrent(key, s) {
+  if (snap.goalValues && snap.goalValues[key] !== undefined) return num(snap.goalValues[key]);
+  if (key.startsWith("custom")) return num(s && s.value);
+  return key === "points" ? num(counters.pointsEarned) : num(counters[key]);
+}
+function card(title, cls) {
+  const c = el("div", "card " + (cls || "corner"));
+  if (title) c.appendChild(el("h2", null, title));
+  return c;
+}
+function show(node) { app().replaceChildren(node); }
+function barNode(current, target) {
+  const bar = el("div", "bar"), fill = el("div", "fill");
+  fill.style.width = (target > 0 ? Math.min(100, current / target * 100) : 0) + "%";
+  bar.appendChild(fill);
+  return bar;
+}
+function goalRow(key, label, s) {
+  const current = goalCurrent(key, s), target = num(s.target);
+  const pct = target > 0 ? Math.min(100, Math.round(current / target * 100)) : 0;
+  const wrap = el("div", "goal" + (["pill", "minimal"].includes(s.style) ? " " + s.style : ""));
+  wrap.appendChild(el("div", "pct", pct + "%"));
+  const row = el("div", "row");
+  row.appendChild(el("span", "name", s.title || label));
+  const nums = el("span", "nums");
+  nums.append(el("b", null, fmt(current)), document.createTextNode(" / " + fmt(target)));
+  row.appendChild(nums);
+  wrap.append(row, barNode(current, target));
+  return wrap;
+}
+function rankCard(title, entries, emptyText, unit) {
+  const c = card(title);
+  if (!entries.length) c.appendChild(el("p", "empty", emptyText));
+  entries.forEach((e, i) => {
+    const d = el("div", "rank" + (i === 0 ? " first" : "")), row = el("div", "row");
+    row.append(el("span", "no", i + 1), el("span", "who", e.name),
+      el("span", "nums", e.value === "" ? "" : fmt(e.value) + (unit ? " " + unit : "")));
+    d.appendChild(row);
+    if (e.meta) d.appendChild(el("div", "meta", e.meta));
+    if (e.bar !== undefined) d.appendChild(barNode(e.value, e.bar));
+    c.appendChild(d);
+  });
+  return c;
+}
+/* Turunan klien dari event sesi: snapshot server plus yang masuk lewat SSE. */
+function aggregate(filter, keyOf, valueOf, metaOf) {
+  const map = new Map();
+  events.filter(filter).forEach(ev => {
+    const k = keyOf(ev);
+    if (!k) return;
+    const cur = map.get(k) || { name: metaOf ? metaOf(ev) : k, value: 0, count: 0 };
+    cur.value += valueOf(ev); cur.count++;
+    map.set(k, cur);
+  });
+  return [...map.values()].sort((a, b) => b.value - a.value);
+}
+const topGifters = () => (snap.topGifters || []).length
+  ? snap.topGifters.map(v => ({ name: v.nickname || v.uniqueId, value: num(v.coins), count: num(v.gifts) }))
+  : aggregate(e => e.type === "gift", userKey, e => num(e.coins), userName);
+const topLikers = () => (snap.topLikers || []).length
+  ? snap.topLikers.map(v => ({ name: v.nickname || v.uniqueId, value: num(v.likes), count: num(v.likes) }))
+  : aggregate(e => e.type === "like", userKey, e => num(e.count) || 1, userName);
+function giftStreaks() { // gift beruntun orang dan gift sama jadi satu baris
+  const lines = [];
+  events.filter(e => e.type === "gift").forEach(ev => {
+    const last = lines[lines.length - 1];
+    if (last && last.key === userKey(ev) && last.giftName === (ev.giftName || "gift")) {
+      last.count += num(ev.count) || 1; last.coins += num(ev.coins); last.time = ev.time;
+    } else lines.push({ key: userKey(ev), name: userName(ev), giftName: ev.giftName || "gift",
+      count: num(ev.count) || 1, coins: num(ev.coins), time: ev.time });
+  });
+  return lines;
+}
+function collectiveRatio() { // rata-rata kemajuan goal aktif, tiap goal mentok 100 persen
+  if (!config || !config.goals) return 0;
+  const active = GOALS.filter(([k]) => config.goals[k] && config.goals[k].enabled && num(config.goals[k].target) > 0);
+  if (!active.length) return 0;
+  return active.reduce((sum, [k]) => sum + Math.min(1, goalCurrent(k, config.goals[k]) / num(config.goals[k].target)), 0) / active.length;
+}
+
+/* ---------- alerts dan chat (antrean sendiri, tidak digambar ulang) ---------- */
+
+let alertQueue = [], alertShowing = false;
+function alertBox() {
+  let b = document.getElementById("alerts");
+  if (!b) { b = el("div"); b.id = "alerts"; if (mode === "fullscreen-alerts") b.className = "fullscreen"; app().appendChild(b); }
+  return b;
+}
+function nextAlert() {
+  if (alertShowing || !alertQueue.length) return;
+  alertShowing = true;
+  const a = alertQueue.shift(), cardNode = el("div", "alert-card");
+  cardNode.append(el("span", "kind", a.kind));
+  if (a.media) {
+    const video = /\.(mp4|webm|mov)$/i.test(a.media);
+    const node = document.createElement(video ? "video" : "img");
+    node.src = a.media;
+    node.style.cssText = "max-width:100%;max-height:60vh;border-radius:14px;margin:8px auto;display:block";
+    if (video) { node.autoplay = true; node.muted = false; node.playsInline = true; }
+    else node.alt = "";
+    cardNode.appendChild(node);
+  }
+  if (a.name) cardNode.appendChild(el("div", "name", a.name));
+  if (a.detail) cardNode.appendChild(el("div", "detail", a.detail));
+  alertBox().appendChild(cardNode);
+  setTimeout(() => {
+    cardNode.classList.add("leaving");
+    setTimeout(() => { cardNode.remove(); alertShowing = false; nextAlert(); }, 320);
+  }, num(a.durationMs) || (mode === "fullscreen-alerts" ? 5000 : 4000));
+}
+function enqueueAlert(a) {
+  alertQueue.push(a);
+  while (alertQueue.length > 30) alertQueue.shift();
+  nextAlert();
+}
+function eventAlertData(ev) {
+  const label = { gift: "Gift baru", follow: "Follow baru", subscribe: "Subscriber baru", share: "Share baru" }[ev.type];
+  if (!label) return null;
+  let detail = eventDetail(ev);
+  if (ev.type === "gift") {
+    if (num(ev.count) > 1) detail += " x" + fmt(ev.count);
+    if (num(ev.coins) > 0) detail += ", " + fmt(ev.coins) + " koin";
+  }
+  return { kind: label, name: userName(ev), detail };
+}
+
+function chatBox() {
+  let b = document.getElementById("chat");
+  if (!b) { b = el("div"); b.id = "chat"; app().appendChild(b); }
+  const o = overlayCfg();
+  b.style.fontSize = Math.min(96, Math.max(8, num(o.chatFontSize) || 18)) + "px";
+  b.style.gap = Math.min(64, Math.max(0, o.chatSpacing === undefined ? 6 : num(o.chatSpacing))) + "px";
+  b.classList.toggle("mini", Boolean(o.chatMini));
+  b.classList.toggle("slide", o.chatSlide !== false);
+  b.dir = o.chatRtl ? "rtl" : "ltr";
+  return b;
+}
+function nameHue(name) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.codePointAt(0)) % 360;
+  return h;
+}
+function addChat(ev) {
+  if (!ev.text) return;
+  const o = overlayCfg(), box = chatBox(), item = el("div", "chat-item"), name = userName(ev);
+  const hideSec = isDock ? 0 : num(o.chatHideAfterSec);
+  if (hideSec > 0 && ev.time && Date.now() - timeMs(ev.time) > hideSec * 1000) return;
+  if (o.chatShowAvatar !== false) item.appendChild(el("span", "avatar", name.trim().charAt(0).toUpperCase() || "?"));
+  const body = el("span");
+  const who = el("span", "name", name);
+  if (o.chatRandomColors) who.style.color = "hsl(" + nameHue(userKey(ev)) + " 85% 74%)";
+  body.appendChild(who);
+  if (ev.user && ev.user.moderator) body.appendChild(el("span", "role", "mod"));
+  if (ev.user && ev.user.subscriber) body.appendChild(el("span", "role", "sub"));
+  body.appendChild(el("span", "text", ev.text));
+  item.appendChild(body);
+  box.appendChild(item);
+  const limit = isDock ? 200 : o.chatMini ? 20 : 12;
+  while (box.children.length > limit) box.firstChild.remove();
+  if (hideSec > 0) setTimeout(() => item.remove(), Math.max(200, hideSec * 1000 - (ev.time ? Date.now() - timeMs(ev.time) : 0)));
+  if (isDock) window.scrollTo(0, document.body.scrollHeight);
+}
+function fillChat() {
+  chatBox().replaceChildren();
+  events.filter(e => e.type === "chat").slice(-(isDock ? 200 : 20)).forEach(addChat);
+}
+
+/* ---------- mode dari kontrak server ---------- */
+
+function timerCard(label, timer, extra) {
+  const c = card(label, "");
+  c.style.textAlign = "center";
+  c.style.minWidth = "min(460px, 100%)";
+  c.appendChild(el("div", "big", hms(remaining(timer))));
+  c.appendChild(el("div", "sub", !timer || !timer.active ? "Belum dimulai" : (extra || "") + (timer.paused ? " (dijeda)" : "")));
+  const wrap = el("div", "center"); wrap.appendChild(c);
+  return wrap;
+}
+function progressCard(title, current, target, sub) {
+  const c = card(title, "");
+  c.style.width = "min(560px, 100%)";
+  const row = el("div", "goal");
+  const r = el("div", "row");
+  r.append(el("span", "name", title), el("span", "nums", fmt(current) + " / " + fmt(target)));
+  row.append(r, barNode(current, target));
+  c.appendChild(row);
+  if (sub) c.appendChild(el("div", "sub", sub));
+  const wrap = el("div", "center"); wrap.appendChild(c);
+  return wrap;
+}
+const RENDER = {
+  goals() {
+    const c = card("");
+    const only = params.get("goal");
+    const active = config && config.goals
+      ? GOALS.filter(([k]) => config.goals[k] && (only ? k === only : config.goals[k].enabled)) : [];
+    if (!active.length) { app().replaceChildren(); return; }
+    active.forEach(([k, label]) => c.appendChild(goalRow(k, label, config.goals[k])));
+    show(c);
+  },
+  frame() {
+    const o = overlayCfg(), f = el("div", "frame");
+    if (/^#[0-9a-f]{3,8}$/i.test(String(o.frameColor || ""))) f.style.borderColor = o.frameColor;
+    if (o.frameTitle) f.appendChild(el("div", "title", o.frameTitle));
+    show(f);
+  },
+  banner() {
+    const text = overlayCfg().bannerText;
+    if (!text) { app().replaceChildren(); return; }
+    show(el("div", "banner", text));
+  },
+  counters() {
+    const kinds = (overlayCfg().counterKinds || []).filter(k => STATS[k]);
+    const wrap = el("div", "counters");
+    (kinds.length ? kinds : ["viewers", "likes", "coins", "follows"]).forEach(k => {
+      const c = el("div", "counter");
+      c.append(el("div", "label", STATS[k]), el("div", "value", fmt(counters[k])));
+      wrap.appendChild(c);
+    });
+    show(wrap);
+  },
+  lastx() {
+    const o = overlayCfg(), type = KINDS[o.lastXType] ? o.lastXType : "gift";
+    const items = events.filter(e => e.type === type).slice(-(num(o.lastXCount) || 5)).reverse();
+    const c = card((KINDS[type] || type) + " terakhir");
+    if (!items.length) c.appendChild(el("p", "empty", "Belum ada."));
+    items.forEach(ev => {
+      const d = el("div", "rank"), row = el("div", "row");
+      row.append(el("span", "who", userName(ev)), el("span", "nums", clock(ev.time)));
+      d.append(row, el("div", "meta", eventDetail(ev) + (num(ev.coins) ? ", " + fmt(ev.coins) + " koin" : "")));
+      c.appendChild(d);
+    });
+    show(c);
+  },
+  "gift-chart"() {
+    const rows = aggregate(e => e.type === "gift", e => e.giftName || "gift", e => num(e.coins)).slice(0, 8);
+    const top = rows.length ? rows[0].value : 0;
+    show(rankCard("Grafik gift", rows.map(r => ({ name: r.name, value: r.value, bar: top, meta: fmt(r.count) + " kali" })),
+      "Belum ada gift sesi ini.", "koin"));
+  },
+  countdown() {
+    show(timerCard((countdown && countdown.label) || (config && config.countdown && config.countdown.label) || "Hitung mundur", countdown, ""));
+  },
+  subathon() {
+    const s = games.subathon || {};
+    show(timerCard("Subathon", s, num(s.totalAddedSec) ? "Tambahan penonton " + hms(s.totalAddedSec) : ""));
+  },
+  challenge() {
+    const c = games.challenge || {};
+    show(progressCard(c.title || "Tantangan", num(c.current), num(c.target),
+      c.active ? "Dari event " + (KINDS[c.eventKind] || c.eventKind || "-") +
+        ((c.completedStages || []).length ? ". Selesai: " + c.completedStages.join(", ") : "") +
+        (c.lastReward ? ". Hadiah terakhir: " + c.lastReward : "") : "Belum dimulai"));
+  },
+  likeathon() {
+    const l = games.likeathon || {};
+    const wrap = progressCard("Likeathon", num(l.current), num(l.target),
+      !l.active ? "Belum dimulai" : l.endsAt ? "Sisa " + hms(remaining(l)) : "");
+    (l.ranking || []).slice(0, 8).forEach((r, i) => {
+      const d = el("div", "rank" + (i === 0 ? " first" : "")), row = el("div", "row");
+      row.append(el("span", "no", i + 1), el("span", "who", r.nickname || r.uniqueId),
+        el("span", "nums", fmt(r.likes) + " like"));
+      d.appendChild(row);
+      wrap.firstChild.appendChild(d);
+    });
+    show(wrap);
+  },
+  games() {
+    const c = card("Games");
+    const s = games.subathon || {}, ch = games.challenge || {}, l = games.likeathon || {}, w = games.wheel || {};
+    const line = (name, value, current, target) => {
+      const d = el("div", "goal"), r = el("div", "row");
+      r.append(el("span", "name", name), el("span", "nums", value));
+      d.appendChild(r);
+      if (target !== undefined) d.appendChild(barNode(current, target));
+      c.appendChild(d);
+    };
+    if (s.active) line("Subathon", hms(remaining(s)) + (s.paused ? " dijeda" : ""));
+    if (countdown && countdown.active) line(countdown.label || "Hitung mundur", hms(remaining(countdown)));
+    if (ch.active) line(ch.title || "Tantangan", fmt(ch.current) + " / " + fmt(ch.target), num(ch.current), num(ch.target));
+    if (l.active) line("Likeathon", fmt(l.current) + " / " + fmt(l.target), num(l.current), num(l.target));
+    if (w.lastResult) line("Roda", w.lastResult);
+    (games.wheels || []).forEach(x => { if (x.lastResult) line(x.name || x.id, x.lastResult); });
+    const cm = games.coinMatch || {}, gb = games.giftBattle || {}, cj = games.coinJar || {};
+    if (cm.active) line("Coin Match", hms(remaining(cm)) + ", " + (cm.leader || "belum ada pemimpin"));
+    if (gb.active) line("Gift Battle", fmt(gb.scoreA) + " lawan " + fmt(gb.scoreB));
+    if (num(cj.totalCoins)) line("Coin Jar", fmt(cj.totalCoins) + " koin");
+    if (c.children.length === 1) c.appendChild(el("p", "empty", "Belum ada game aktif."));
+    show(c);
+  },
+  leaderboard() {
+    const rows = ((snap.leaderboard || []).length ? snap.leaderboard : viewers).slice().sort((a, b) => num(b.points) - num(a.points)).slice(0, num(params.get("count")) || 10);
+    show(rankCard("Peringkat poin", rows.map(v => ({
+      name: v.nickname || v.uniqueId || "-", value: num(v.points), meta: "Level " + fmt(v.level)
+    })), "Belum ada penonton tercatat.", "poin"));
+  },
+
+  /* ---------- mode turunan klien, data yang sama ---------- */
+
+  "gift-feed"() {
+    const lines = ((snap.giftFeed || []).length
+      ? snap.giftFeed.map(g => ({ name: g.nickname || g.user, giftName: g.giftName, count: num(g.count) || 1, coins: num(g.totalCoins), time: g.time }))
+      : giftStreaks()).slice(-(num(params.get("count")) || 8)).reverse();
+    const c = card("Arus gift");
+    if (!lines.length) c.appendChild(el("p", "empty", "Belum ada gift sesi ini."));
+    lines.forEach(g => {
+      const d = el("div", "rank"), row = el("div", "row");
+      row.append(el("span", "who", g.name), el("span", "nums", fmt(g.coins) + " koin"));
+      d.append(row, el("div", "meta", g.giftName + (g.count > 1 ? " x" + fmt(g.count) : "") + " - " + clock(g.time)));
+      c.appendChild(d);
+    });
+    show(c);
+  },
+  "top-gifters"() {
+    show(rankCard("Pengirim teratas", topGifters().slice(0, num(params.get("count")) || 10)
+      .map(r => ({ name: r.name, value: r.value, meta: fmt(r.count) + " gift" })), "Belum ada gift sesi ini.", "koin"));
+  },
+  "top-liker"() {
+    show(rankCard("Pengetuk teratas", topLikers().slice(0, num(params.get("count")) || 10),
+      "Belum ada like sesi ini.", "like"));
+  },
+  "last-liker"() {
+    const ev = events.filter(e => e.type === "like").pop() ||
+      (snap.lastLiker ? { user: { uniqueId: snap.lastLiker }, count: 0, time: 0 } : null);
+    const c = card("Pengetuk terakhir");
+    c.appendChild(ev ? el("div", "big", userName(ev)) : el("p", "empty", "Belum ada like sesi ini."));
+    if (ev) { c.querySelector(".big").style.fontSize = "40px"; c.appendChild(el("div", "sub", "+" + fmt(num(ev.count) || 1) + " like - " + clock(ev.time))); }
+    show(c);
+  },
+  streak() {
+    const best = snap.topStreak
+      ? { name: snap.topStreak.nickname || snap.topStreak.user, giftName: snap.topStreak.giftName,
+          count: num(snap.topStreak.streak) || num(snap.topStreak.count), coins: num(snap.topStreak.totalCoins) }
+      : giftStreaks().sort((a, b) => b.count - a.count || b.coins - a.coins)[0];
+    const c = card("Combo terpanjang");
+    if (!best) c.appendChild(el("p", "empty", "Belum ada gift sesi ini."));
+    else {
+      const b = el("div", "big", "x" + fmt(best.count)); b.style.fontSize = "64px";
+      c.append(b, el("div", "sub", best.name + " - " + best.giftName + ", " + fmt(best.coins) + " koin"));
+    }
+    show(c);
+  },
+  "coin-jar"() {
+    const target = num(params.get("target")) || num(config && config.coinJar && config.coinJar.target) ||
+      num(config && config.goals && config.goals.coins && config.goals.coins.target) || 1000;
+    const total = games.coinJar ? num(games.coinJar.totalCoins) : num(counters.coins), c = card("Toples koin");
+    c.style.width = "min(560px, calc(100vw - 32px))";
+    const row = el("div", "jar-row"), jar = el("div", "jar"), fill = el("div", "fill");
+    const ratio = Math.min(1, target > 0 ? total / target : 0);
+    fill.style.height = ratio * 100 + "%";
+    jar.appendChild(fill);
+    const coins = Math.min(48, Math.round(ratio * 48));
+    for (let i = 0; i < coins; i++) { // posisi tetap dari indeks, tidak melompat tiap event
+      const coin = el("span", "coin");
+      coin.style.left = (i * 37 % 82) + "%";
+      coin.style.bottom = (i * 23 % Math.max(6, ratio * 88)) + "%";
+      jar.appendChild(coin);
+    }
+    const side = el("div");
+    side.style.flex = "1";
+    const b = el("div", "big", fmt(total)); b.style.fontSize = "48px";
+    side.append(b, el("div", "sub", "dari " + fmt(target) + " koin"));
+    topGifters().slice(0, 5).forEach((r, i) => {
+      const d = el("div", "rank" + (i === 0 ? " first" : "")), rr = el("div", "row");
+      rr.append(el("span", "no", i + 1), el("span", "who", r.name), el("span", "nums", fmt(r.value)));
+      d.appendChild(rr); side.appendChild(d);
+    });
+    row.append(jar, side);
+    c.appendChild(row);
+    show(c);
+  },
+  "coin-match"() {
+    const m = games.coinMatch || {};
+    const rows = (m.bids || []).slice(0, num(params.get("count")) || 8)
+      .map(b => ({ name: b.nickname || b.uniqueId, value: num(b.coins) }));
+    const c = card("Coin Match");
+    if (m.active) c.appendChild(el("div", "sub", "Sisa " + hms(remaining(m))));
+    if (!rows.length) c.appendChild(el("p", "empty", m.active ? "Belum ada tawaran. Gift pertama memimpin." : "Coin Match belum dimulai."));
+    else {
+      const b = el("div", "big", m.leader || rows[0].name); b.style.fontSize = "40px";
+      c.append(el("div", "sub", m.active ? "Pemimpin" : "Pemenang terakhir"), b,
+        el("div", "sub", fmt(rows[0].value) + " koin dari " + fmt(m.totalCoins) + " total"));
+      rows.slice(1).forEach((r, i) => {
+        const d = el("div", "rank"), rr = el("div", "row");
+        rr.append(el("span", "no", i + 2), el("span", "who", r.name), el("span", "nums", fmt(r.value) + " koin"));
+        d.appendChild(rr); c.appendChild(d);
+      });
+    }
+    show(c);
+  },
+  "gift-battle"() {
+    const bc = config && config.giftBattle, bs = games.giftBattle;
+    if (bc && bs && !params.get("a")) {
+      const c = card("Gift Battle", "corner battle");
+      const sides = [[bc.labelA || bc.giftA, bc.giftA, num(bs.scoreA)], [bc.labelB || bc.giftB, bc.giftB, num(bs.scoreB)]];
+      sides.forEach(([label, gift, score], i) => {
+        if (i) c.appendChild(el("div", "versus", "VS"));
+        const d = el("div", "side");
+        d.append(el("div", "name", label + " (" + gift + ")"), el("div", "score", fmt(score)), barNode(score, num(bc.target) || 1));
+        c.appendChild(d);
+      });
+      c.appendChild(el("div", "sub", bs.winner ? "Pemenang: " + bs.winner
+        : bs.active ? "Target " + fmt(bc.target) + (bc.scoreBy === "count" ? " gift" : " koin") : "Ronde belum dimulai"));
+      show(c); return;
+    }
+    const byCoins = aggregate(e => e.type === "gift", e => e.giftName || "gift", e => num(e.coins));
+    const byCount = aggregate(e => e.type === "gift", e => e.giftName || "gift", e => num(e.count) || 1);
+    const score = name => {
+      const src = params.get("score") === "count" ? byCount : byCoins;
+      const found = src.find(r => r.name.toLowerCase() === String(name).toLowerCase());
+      return found ? found.value : 0;
+    };
+    const names = [params.get("a") || (byCoins[0] && byCoins[0].name), params.get("b") || (byCoins[1] && byCoins[1].name)];
+    const c = card("Adu gift", "corner battle");
+    if (!names[0] || !names[1]) {
+      c.appendChild(el("p", "empty", "Butuh dua jenis gift, atau tentukan di URL: ?a=Rose&b=GG&target=1000"));
+      show(c); return;
+    }
+    const scores = names.map(score), target = num(params.get("target"));
+    const scale = target || Math.max(1, scores[0], scores[1]);
+    names.forEach((name, i) => {
+      if (i) c.appendChild(el("div", "versus", "VS"));
+      const d = el("div", "side");
+      d.append(el("div", "name", name), el("div", "score", fmt(scores[i])), barNode(scores[i], scale));
+      c.appendChild(d);
+    });
+    if (target && Math.max(scores[0], scores[1]) >= target)
+      c.appendChild(el("div", "sub", "Pemenang: " + names[scores[0] >= scores[1] ? 0 : 1]));
+    else if (target) c.appendChild(el("div", "sub", "Target " + fmt(target) + (params.get("score") === "count" ? " gift" : " koin")));
+    show(c);
+  },
+  progress() {
+    const ratio = collectiveRatio(), c = card("Progres bersama", "");
+    c.style.width = "min(560px, 100%)";
+    const b = el("div", "big", Math.round(ratio * 100) + "%");
+    c.append(b, barNode(ratio * 100, 100));
+    const active = config && config.goals ? GOALS.filter(([k]) => config.goals[k] && config.goals[k].enabled) : [];
+    if (!active.length) c.appendChild(el("p", "empty", "Belum ada goal aktif."));
+    active.forEach(([k, label]) => c.appendChild(goalRow(k, label, config.goals[k])));
+    const wrap = el("div", "center"); wrap.appendChild(c);
+    show(wrap);
+  },
+  "song-queue"() {
+    const rows = songQueue.slice().sort((a, b) => num(a.time) - num(b.time)).slice(-(num(params.get("count")) || 8));
+    show(rankCard("Antrean lagu", rows.map(s => ({
+      name: [s.title || s.query || "-", s.artist].filter(Boolean).join(" - "),
+      value: 0, meta: [s.user, s.status].filter(Boolean).join(" - ")
+    })).map(r => Object.assign(r, { value: "" })), "Antrean kosong. Minta lagu dengan !sr di chat.", ""));
+  },
+  poll() {
+    const keys = ["custom1", "custom2", "custom3"];
+    const goal = keys.map(k => (config && config.goals && config.goals[k]) || {})
+      .find(g => (g.pollOptions || []).length);
+    const options = goal
+      ? goal.pollOptions.map((name, i) => ({ name, value: num((goal.pollVotes || [])[i]) }))
+      : keys.map((k, i) => {
+          const g = (config && config.goals && config.goals[k]) || {};
+          return { name: g.title || "Pilihan " + (i + 1), value: num(g.value) };
+        });
+    const total = options.reduce((sum, o) => sum + o.value, 0);
+    const c = card(params.get("title") || (goal && goal.title) || "Poll");
+    options.forEach(o => {
+      const d = el("div", "goal"), r = el("div", "row");
+      r.append(el("span", "name", o.name),
+        el("span", "nums", fmt(o.value) + " (" + (total ? Math.round(o.value / total * 100) : 0) + "%)"));
+      d.append(r, barNode(o.value, total || 1));
+      c.appendChild(d);
+    });
+    if (!total) c.appendChild(el("p", "empty", "Belum ada suara."));
+    show(c);
+  },
+  "gift-counter"() {
+    const c = card("");
+    const rows = snap.giftCounters || [];
+    if (!rows.length) c.appendChild(el("p", "empty", "Belum ada gift counter di dashboard."));
+    rows.forEach(g => {
+      const d = el("div", "goal"), r = el("div", "row");
+      r.append(el("span", "name", g.title || g.giftName), el("span", "nums", fmt(g.current) + " / " + fmt(g.target)));
+      d.append(r, barNode(num(g.current), num(g.target)));
+      c.appendChild(d);
+    });
+    show(c);
+  },
+  "countdown-goals"() {
+    const c = card("Sisa goal");
+    const active = config && config.goals ? GOALS.filter(([k]) => config.goals[k] && config.goals[k].enabled) : [];
+    if (!active.length) c.appendChild(el("p", "empty", "Belum ada goal aktif."));
+    active.forEach(([k, label]) => {
+      const g = config.goals[k];
+      const left = snap.goalRemaining && snap.goalRemaining[k] !== undefined
+        ? num(snap.goalRemaining[k]) : Math.max(0, num(g.target) - goalCurrent(k, g));
+      const d = el("div", "rank"), r = el("div", "row");
+      r.append(el("span", "who", g.title || label), el("span", "nums", left ? "sisa " + fmt(left) : "tercapai"));
+      d.appendChild(r); c.appendChild(d);
+    });
+    show(c);
+  }
+};
+
+/* ---------- roda (elemen tetap supaya putarannya beranimasi) ---------- */
+
+const WHEEL_COLORS = ["#fb4d78", "#f5f3f7", "#7c5cff", "#f2c14e", "#28c7d9", "#efe9f5", "#2fd68f", "#f8c8d8"];
+let wheelState = { items: "", spinId: null, rotation: 0, built: false };
+function renderWheel() {
+  const named = params.get("wheel") ? (games.wheels || []).find(x => x.id === params.get("wheel")) : null;
+  const w = named || games.wheel || {};
+  const segments = named ? (named.segments || []) : null;
+  const items = segments ? segments.map(x => x.text)
+    : (w.items && w.items.length ? w.items : (config && config.wheelItems)) || [];
+  if (!wheelState.built) {
+    const wrap = el("div", "center"), inner = el("div", "wheel-wrap"), stage = el("div", "wheel-stage");
+    const wheel = el("div", "wheel"); wheel.id = "wheel";
+    stage.append(el("div", "wheel-pointer"), wheel, el("div", "wheel-hub"));
+    const result = el("div", "wheel-result"); result.id = "wheel-result";
+    inner.append(stage, result);
+    wrap.appendChild(inner);
+    show(wrap);
+    wheelState.built = true;
+  }
+  const wheel = document.getElementById("wheel"), result = document.getElementById("wheel-result");
+  const key = JSON.stringify(items);
+  if (key !== wheelState.items) {
+    wheelState.items = key;
+    wheel.replaceChildren();
+    if (!items.length) wheel.style.background = "rgba(23,22,29,.85)";
+    else {
+      const seg = 360 / items.length;
+      wheel.style.background = "conic-gradient(" + items.map((_, i) =>
+        (segments && /^#[0-9a-f]{3,8}$/i.test(segments[i].color || "") ? segments[i].color : WHEEL_COLORS[i % WHEEL_COLORS.length]) +
+        " " + (i * seg) + "deg " + ((i + 1) * seg) + "deg").join(",") + ")";
+      items.forEach((item, i) => {
+        const label = el("div", "seg-label", item);
+        label.style.transform = "translateY(-50%) rotate(" + (i * seg + seg / 2 - 90) + "deg)";
+        wheel.appendChild(label);
+      });
+    }
+  }
+  const showResult = () => {
+    result.replaceChildren();
+    if (!items.length) result.textContent = "Roda masih kosong";
+    else if (w.lastResult) result.append(document.createTextNode("Hasil: "), el("b", null, w.lastResult));
+  };
+  if (w.spinId !== undefined && w.spinId !== null && w.spinId !== wheelState.spinId) {
+    const first = wheelState.spinId === null;
+    wheelState.spinId = w.spinId;
+    let target = num(w.rotation);
+    while (target <= wheelState.rotation) target += 360; // selalu maju, sudut akhir sama
+    if (!first && target - wheelState.rotation < 720) target += 720;
+    wheelState.rotation = target;
+    wheel.style.transition = first ? "none" : "transform 4.2s cubic-bezier(.12,.8,.08,1)";
+    wheel.style.transform = "rotate(" + target + "deg)";
+    if (first) showResult();
+    else { result.textContent = "Berputar"; setTimeout(showResult, 4300); }
+  } else if (!w.spinning) showResult();
+}
+
+/* ---------- salju: partikel event plus tumpukan progres goal ---------- */
+
+let snow = null;
+function renderSnow() {
+  if (snow) return;
+  const canvas = el("canvas"); canvas.id = "snow";
+  show(canvas);
+  const ctx = canvas.getContext("2d");
+  snow = { flakes: [] };
+  const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+  resize();
+  window.addEventListener("resize", resize);
+  const spawn = n => {
+    for (let i = 0; i < n && snow.flakes.length < 700; i++) snow.flakes.push({
+      x: Math.random() * canvas.width, y: -10 - Math.random() * 80,
+      r: 1.5 + Math.random() * 3.5, v: 0.6 + Math.random() * 1.8, drift: Math.random() * 1.2 - 0.6
+    });
+  };
+  snow.spawn = spawn;
+  spawn(70);
+  (function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const depth = collectiveRatio() * canvas.height * 0.22;
+    if (depth > 0) { // tumpukan di bawah mengikuti progres bersama
+      ctx.fillStyle = "rgba(240,246,250,.92)";
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height);
+      for (let x = 0; x <= canvas.width; x += 24)
+        ctx.lineTo(x, canvas.height - depth + Math.sin(x / 90) * 10);
+      ctx.lineTo(canvas.width, canvas.height);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,255,255,.95)";
+    snow.flakes = snow.flakes.filter(f => f.y < canvas.height - depth + 6);
+    snow.flakes.forEach(f => {
+      f.y += f.v; f.x += f.drift + Math.sin(f.y / 40) * 0.4;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    });
+    if (snow.flakes.length < 60 && Math.random() < 0.25) spawn(2);
+    requestAnimationFrame(frame);
+  })();
+}
+function snowEvent(ev) {
+  if (!snow) return;
+  snow.spawn({ gift: 60, subscribe: 50, follow: 30, share: 20, like: 8, chat: 5, member: 5 }[ev.type] || 3);
+  if (["gift", "follow", "subscribe"].includes(ev.type)) {
+    const tag = el("div", "snow-tag", userName(ev));
+    tag.style.left = (8 + Math.random() * 70) + "vw";
+    tag.style.top = "0";
+    document.body.appendChild(tag);
+    setTimeout(() => tag.remove(), 5200);
+  }
+}
+
+/* ---------- overlay terbang: hanya event SSE baru, snapshot tidak diputar ---------- */
+
+const FX_MODES = ["gift-cannon", "like-fountain", "emojify", "gift-firework"];
+const FX_COLORS = ["#fb4d78", "#f2c14e", "#28c7d9", "#7c5cff", "#2fd68f", "#ff8a5c"];
+const fxRand = (lo, hi) => lo + Math.random() * (hi - lo);
+const fxPick = list => list[Math.floor(Math.random() * list.length)];
+function fxStage() {
+  let stage = document.getElementById("fx-stage");
+  if (!stage) { stage = el("div"); stage.id = "fx-stage"; show(stage); }
+  return stage;
+}
+function fxAdd(node, limit, lifeMs) {
+  const stage = fxStage();
+  while (stage.children.length >= limit) stage.firstChild.remove();
+  stage.appendChild(node);
+  setTimeout(() => node.remove(), lifeMs);
+}
+const fxShort = (value, limit) => {
+  const chars = Array.from(String(value === undefined || value === null ? "" : value).trim());
+  return chars.length > limit ? chars.slice(0, limit).join("") + "..." : chars.join("");
+};
+function giftCannon(ev) {
+  const name = userName(ev), node = el("div", "fx-cannon");
+  node.style.setProperty("--dx", fxRand(16, 38) + "vw");
+  node.style.setProperty("--peak", "-" + fxRand(48, 68) + "vh");
+  node.style.setProperty("--end-x", fxRand(42, 60) + "vw");
+  node.style.setProperty("--end-y", "-" + fxRand(18, 38) + "vh");
+  node.style.borderColor = fxPick(FX_COLORS);
+  const body = el("div");
+  body.append(
+    el("div", "gift", fxShort(ev.giftName || "Gift", 36) + (num(ev.count) > 1 ? " x" + fmt(ev.count) : "")),
+    el("div", "who", fxShort(name, 42) + (num(ev.coins) > 0 ? ", " + fmt(ev.coins) + " koin" : "")));
+  node.append(el("span", "initial", (name.trim().charAt(0) || "?").toUpperCase()), body);
+  fxAdd(node, 12, 3500);
+}
+function heartNode() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 32 30");
+  svg.setAttribute("aria-hidden", "true");
+  path.setAttribute("d", "M16 28C8 21 2 16.5 2 10.2 2 5.8 5.3 2 9.4 2c2.8 0 5.2 1.5 6.6 3.8C17.4 3.5 19.8 2 22.6 2 26.7 2 30 5.8 30 10.2c0 6.3-6 10.8-14 17.8z");
+  path.setAttribute("fill", fxPick(FX_COLORS));
+  svg.appendChild(path);
+  return svg;
+}
+function likeFountain(ev) {
+  const count = Math.max(1, num(ev.count) || 1);
+  const hearts = Math.min(18, Math.max(3, Math.round(3 + Math.sqrt(count) * 2)));
+  for (let i = 0; i < hearts; i++) {
+    const node = el("span", "fx-heart"), size = fxRand(24, 58);
+    node.style.left = fxRand(3, 94) + "vw";
+    node.style.width = size + "px";
+    node.style.height = size + "px";
+    node.style.setProperty("--sway", fxRand(-7, 7) + "vw");
+    node.style.setProperty("--dx", fxRand(-12, 12) + "vw");
+    node.style.setProperty("--dur", fxRand(2.6, 4.4) + "s");
+    node.style.animationDelay = (i * 55) + "ms";
+    node.appendChild(heartNode());
+    fxAdd(node, 90, 5600);
+  }
+}
+function emojify(ev) {
+  /* Gelembung teks saja: pictograph dan simbol dari chat dibuang, command dilewati. */
+  const clean = String(ev.text || "")
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/[\p{Extended_Pictographic}\p{Symbol}\uFE0F\u200D]/gu, " ")
+    .replace(/\s+/g, " ").trim();
+  if (!clean || clean.startsWith("!")) return;
+  const node = el("div", "fx-bubble");
+  node.style.left = fxRand(4, 68) + "vw";
+  node.style.setProperty("--bubble-line", fxPick(FX_COLORS));
+  node.style.setProperty("--sway", fxRand(-4, 4) + "vw");
+  node.style.setProperty("--dx", fxRand(-8, 8) + "vw");
+  node.style.setProperty("--dur", fxRand(4.2, 5.6) + "s");
+  node.append(el("div", "who", fxShort(userName(ev), 42)),
+    el("div", "word", fxShort(clean.split(" ").slice(0, 7).join(" "), 52)));
+  fxAdd(node, 14, 5800);
+}
+function fireworkSetting(queryKey, keys, fallback) {
+  if (params.has(queryKey) && params.get(queryKey) !== "") return num(params.get(queryKey));
+  const sources = [overlayCfg(), config && config.giftFirework, config && config.firework, config];
+  for (const source of sources) {
+    if (!source) continue;
+    for (const key of keys) if (source[key] !== undefined && source[key] !== null) return num(source[key]);
+  }
+  return fallback;
+}
+let fireworksActive = 0;
+const fireworkQueue = [];
+function launchFirework(ev) {
+  fireworksActive++;
+  const node = el("div", "fx-firework"), color = fxPick(FX_COLORS);
+  const burstY = fxRand(56, 76);
+  node.style.left = fxRand(16, 84) + "vw";
+  node.style.setProperty("--burst", color);
+  node.style.setProperty("--burst-y", burstY + "vh");
+  node.style.setProperty("--rise", "-" + burstY + "vh");
+  const burst = el("div", "fx-burst");
+  for (let i = 0; i < 30; i++) {
+    const angle = Math.PI * 2 * i / 30 + fxRand(-.08, .08);
+    const distance = fxRand(11, 21), particle = el("span", "fx-particle");
+    particle.style.setProperty("--dx", Math.cos(angle) * distance + "vmin");
+    /* Sumbu y layar ke bawah, tambahan 5vmin memberi jatuh gravitasi ringan. */
+    particle.style.setProperty("--dy", (Math.sin(angle) * distance + 5) + "vmin");
+    particle.style.setProperty("--particle", i % 4 ? color : fxPick(FX_COLORS));
+    burst.appendChild(particle);
+  }
+  node.append(el("div", "fx-rocket"), burst,
+    el("div", "fx-firework-name", fxShort(userName(ev), 42) +
+      (num(ev.coins) > 0 ? ", " + fmt(ev.coins) + " koin" : "")));
+  fxStage().appendChild(node);
+  setTimeout(() => {
+    node.remove();
+    fireworksActive--;
+    const next = fireworkQueue.shift();
+    if (next) launchFirework(next);
+  }, 3000);
+}
+function giftFirework(ev) {
+  const minCoins = Math.max(0, fireworkSetting("minCoins",
+    ["fireworkMinCoins", "giftFireworkMinCoins", "minCoins"], 0));
+  if (num(ev.coins) < minCoins) return;
+  const max = Math.min(8, Math.max(1, Math.round(fireworkSetting("max",
+    ["fireworkMax", "giftFireworkMax", "maxRockets", "max"], 3)) || 3));
+  if (fireworksActive < max) launchFirework(ev);
+  else if (fireworkQueue.length < 10) fireworkQueue.push(ev);
+}
+function fxEvent(ev) {
+  if (mode === "gift-cannon" && ev.type === "gift") giftCannon(ev);
+  else if (mode === "like-fountain" && ev.type === "like") likeFountain(ev);
+  else if (mode === "emojify" && ev.type === "chat") emojify(ev);
+  else if (mode === "gift-firework" && ev.type === "gift") giftFirework(ev);
+}
+
+/* ---------- dock OBS ---------- */
+
+function activityList(items) {
+  const box = el("div", "activity");
+  if (!items.length) box.appendChild(el("p", "empty", "Belum ada aktivitas."));
+  items.forEach(ev => {
+    const d = el("div", "item");
+    d.append(el("span", "kind", KINDS[ev.type] || ev.type), el("b", null, userName(ev)),
+      document.createTextNode(" " + eventDetail(ev) + (num(ev.coins) ? " (" + fmt(ev.coins) + " koin)" : "")));
+    d.appendChild(el("div", "meta", clock(ev.time)));
+    box.appendChild(d);
+  });
+  return box;
+}
+function renderDock() {
+  if (mode === "dock-chat") { fillChat(); return; }
+  const wrap = el("div", "dock-wrap");
+  const title = el("h1", "wordmark");
+  title.setAttribute("aria-label", "UnicToc");
+  title.append(document.createTextNode("Unic"), el("sup", null, "Toc"),
+    document.createTextNode((statusData.username ? " - " + statusData.username : "") +
+      (statusData.simulate ? " (simulasi)" : "")));
+  wrap.appendChild(title);
+  if (mode === "dock") {
+    const stats = el("div", "dock-stats");
+    Object.keys(STATS).forEach(k => {
+      const c = el("div", "counter");
+      c.append(el("div", "label", STATS[k]), el("div", "value", fmt(counters[k])));
+      stats.appendChild(c);
+    });
+    wrap.appendChild(stats);
+    const active = config && config.goals ? GOALS.filter(([k]) => config.goals[k] && config.goals[k].enabled) : [];
+    if (active.length) {
+      const c = card("Goal", "");
+      active.forEach(([k, label]) => c.appendChild(goalRow(k, label, config.goals[k])));
+      wrap.appendChild(c);
+    }
+    const s = games.subathon || {};
+    if (s.active || (countdown && countdown.active) || (games.wheel && games.wheel.lastResult)) {
+      const c = card("Games", "");
+      if (s.active) c.appendChild(el("div", "sub", "Subathon " + hms(remaining(s))));
+      if (countdown && countdown.active) c.appendChild(el("div", "sub", (countdown.label || "Hitung mundur") + " " + hms(remaining(countdown))));
+      if (games.wheel && games.wheel.lastResult) c.appendChild(el("div", "sub", "Roda: " + games.wheel.lastResult));
+      wrap.appendChild(c);
+    }
+  }
+  const c = card("Aktivitas", "");
+  c.appendChild(activityList(events.slice(-100).reverse()));
+  wrap.appendChild(c);
+  show(wrap);
+}
+
+/* ---------- data dari server ---------- */
+
+const INCREMENTAL = ["alerts", "fullscreen-alerts", "chat", "dock-chat", "snow"].concat(FX_MODES);
+function render() {
+  if (FX_MODES.includes(mode)) fxStage(); // stage kosong, event lama tidak diputar
+  else if (mode === "wheel") renderWheel();
+  else if (mode === "snow") renderSnow();
+  else if (isDock) renderDock();
+  else if (RENDER[mode]) RENDER[mode]();
+  else if (!INCREMENTAL.includes(mode)) RENDER.alerts ? RENDER.alerts() : alertBox();
+}
+function mergeEvents(incoming) {
+  if (!Array.isArray(incoming)) return;
+  if (!incoming.length) { events = []; return; } // reset sesi
+  const seen = new Set(events.map(e => e.id).filter(id => id !== undefined));
+  incoming.forEach(ev => { if (ev.id === undefined || !seen.has(ev.id)) events.push(ev); });
+  events.sort((a, b) => num(a.time) - num(b.time) || num(a.id) - num(b.id));
+  if (events.length > 10000) events = events.slice(-10000);
+}
+function applySnapshot(data) {
+  if (!data) return;
+  if (data.status !== undefined) statusData = data;
+  if (data.counters) counters = data.counters;
+  if (data.config) config = data.config;
+  if (data.games) games = data.games;
+  if (data.countdown !== undefined) countdown = data.countdown;
+  if (Array.isArray(data.viewers)) viewers = data.viewers;
+  if (Array.isArray(data.songQueue)) songQueue = data.songQueue;
+  ["goalValues", "goalRemaining", "leaderboard", "giftFeed", "giftCounters", "topGifters", "topLikers",
+   "topStreak", "lastLiker", "lastGifter", "lastFollower"].forEach(k => { if (data[k] !== undefined) snap[k] = data[k]; });
+  mergeEvents(data.events || data.lastEvents);
+  if (mode === "chat" || mode === "dock-chat") fillChat();
+  else if (!["alerts", "fullscreen-alerts"].includes(mode)) render();
+  else alertBox(); // alert lama dari snapshot sengaja tidak diputar
+}
+let refreshTimer = null;
+function scheduleRefresh() { // antrean lagu dan penonton bisa berubah tanpa field di event
+  if (refreshTimer || ["chat", "dock-chat", "alerts", "fullscreen-alerts", "snow", "frame", "banner"].concat(FX_MODES).includes(mode)) return;
+  refreshTimer = setTimeout(async () => {
+    refreshTimer = null;
+    try {
+      const res = await fetch("/api/state");
+      if (res.ok) applySnapshot(await res.json());
+    } catch (e) { /* SSE tetap jalan */ }
+  }, 1500);
+}
+function handleEvent(msg) {
+  const ev = msg.event;
+  snap.goalValues = undefined; snap.goalRemaining = undefined; // turunkan dari counters segar
+  if (msg.counters) counters = msg.counters;
+  if (msg.games) games = msg.games;
+  if (msg.countdown !== undefined) countdown = msg.countdown;
+  if (msg.config) config = msg.config;
+  if (Array.isArray(msg.songQueue)) songQueue = msg.songQueue;
+  if (msg.viewer && msg.viewer.uniqueId)
+    viewers = viewers.filter(v => v.uniqueId !== msg.viewer.uniqueId).concat([msg.viewer]);
+  mergeEvents([ev]);
+
+  if (mode === "alerts" || mode === "fullscreen-alerts") {
+    const effects = Array.isArray(msg.effects) ? msg.effects : [];
+    const alertFx = effects.filter(e => ["alert", "media"].includes(e.kind || e.type || e.action) && e.ok !== false && !e.error && e.status !== "error");
+    if (alertFx.length) alertFx
+      .filter(e => !e.screen || e.screen === screenName)
+      .forEach(e => enqueueAlert((e.kind || e.type) === "media"
+        ? { kind: "Alert", name: e.label || "", detail: e.nickname || "", media: e.url || ("/media/" + encodeURIComponent(e.value || "")), durationMs: e.durationMs }
+        : { kind: "Alert", name: String(e.text !== undefined ? e.text : e.value || userName(ev)), detail: "", durationMs: e.durationMs }));
+    else {
+      const data = eventAlertData(ev);
+      if (data && (mode === "fullscreen-alerts" || ev.type !== "share")) enqueueAlert(data);
+    }
+    return;
+  }
+  if ((mode === "chat" || mode === "dock-chat") && ev.type === "chat") { addChat(ev); return; }
+  if (mode === "snow") { renderSnow(); snowEvent(ev); return; }
+  if (FX_MODES.includes(mode)) { fxEvent(ev); return; }
+  render();
+  scheduleRefresh();
+}
+function connectEvents() {
+  const source = new EventSource("/api/events?screen=" + encodeURIComponent(screenName));
+  source.onmessage = message => {
+    let msg;
+    try { msg = JSON.parse(message.data); } catch (e) { return; }
+    if (msg.type === "snapshot" || msg.type === "state") applySnapshot(msg.data || msg);
+    else if (msg.type === "event" && msg.event) handleEvent(msg);
+    else if (msg.type === "effect") { /* hasil aksi eksternal, overlay tidak menampilkannya */ }
+    else if (msg.type === "config" && msg.config) {
+      config = msg.config;
+      if (mode === "chat" || mode === "dock-chat") fillChat();
+      else if (!["alerts", "fullscreen-alerts", "snow"].includes(mode)) render();
+    } else if (msg.type === "status" && isDock && mode !== "dock-chat") {
+      statusData = msg.data || msg;
+      renderDock();
+    }
+  };
+  /* EventSource menyambung lagi sendiri bila server sempat mati. */
+}
+async function init() {
+  try {
+    const res = await fetch("/api/state");
+    if (res.ok) applySnapshot(await res.json());
+  } catch (e) { /* snapshot SSE mengisi overlay */ }
+  if (!app().children.length && !INCREMENTAL.includes(mode)) render();
+  if (mode === "snow") renderSnow();
+  connectEvents();
+  if (["countdown", "subathon", "likeathon", "games", "dock", "coin-match"].includes(mode))
+    setInterval(render, 500); // timer hidup dari endsAt
+}
+init();
+</script>
+</body>
+</html>
