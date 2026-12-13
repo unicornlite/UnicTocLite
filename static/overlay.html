@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UnicToc Overlay</title>
+<title>UnicTocLite Overlay</title>
 <style>
   :root { color-scheme: dark; --accent: #fb4d78; --rose: #e91e54; --mint: #2fd68f; --accent-ink: #fff; --text: #fff; --muted: #c9c3d4; --card: rgba(23,22,29,.82); }
   * { box-sizing: border-box; }
@@ -1012,8 +1012,8 @@ function renderDock() {
   if (mode === "dock-chat") { fillChat(); return; }
   const wrap = el("div", "dock-wrap");
   const title = el("h1", "wordmark");
-  title.setAttribute("aria-label", "UnicToc");
-  title.append(document.createTextNode("Unic"), el("sup", null, "Toc"),
+  title.setAttribute("aria-label", "UnicTocLite");
+  title.append(document.createTextNode("UnicToc"), el("sup", null, "Lite"),
     document.createTextNode((statusData.username ? " - " + statusData.username : "") +
       (statusData.simulate ? " (simulasi)" : "")));
   wrap.appendChild(title);

@@ -1,9 +1,14 @@
 [package]
-name = "unictoc"
+name = "unictoclite"
 version = "0.1.0"
 edition = "2021"
 description = "Toolkit TikTok LIVE lokal: dashboard, alert, goal, dan overlay OBS dalam satu binary Rust."
 license = "MIT"
+authors = ["unicornlite"]
+repository = "https://github.com/unicornlite/UnicTocLite"
+readme = "README.md"
+keywords = ["tiktok-live", "obs", "overlay", "streaming"]
+categories = ["multimedia"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

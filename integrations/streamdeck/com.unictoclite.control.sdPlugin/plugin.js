@@ -1,19 +1,19 @@
 "use strict";
 
-// Plugin Stream Deck lokal UnicToc. Stream Deck membuka plugin.html lalu
+// Plugin Stream Deck lokal UnicTocLite. Stream Deck membuka plugin.html lalu
 // memanggil connectElgatoStreamDeckSocket dengan port WebSocket-nya sendiri.
-// Tiap keyDown diterjemahkan jadi satu POST ke UnicToc di komputer yang sama.
+// Tiap keyDown diterjemahkan jadi satu POST ke UnicTocLite di komputer yang sama.
 // Tidak ada secret di sini, dan tidak ada tujuan selain 127.0.0.1.
 
-const UNICTOC = "http://127.0.0.1:3000";
+const UNICTOCLITE = "http://127.0.0.1:3000";
 
 const ACTIONS = {
-  "com.unictoc.control.spin": { action: "spin" },
-  "com.unictoc.control.simulate-start": { action: "simulateStart" },
-  "com.unictoc.control.simulate-stop": { action: "simulateStop" },
-  "com.unictoc.control.reset": { action: "reset" },
-  "com.unictoc.control.subathon-add": { action: "subathonAdd", amount: 60 },
-  "com.unictoc.control.countdown-start": { action: "countdownStart" },
+  "com.unictoclite.control.spin": { action: "spin" },
+  "com.unictoclite.control.simulate-start": { action: "simulateStart" },
+  "com.unictoclite.control.simulate-stop": { action: "simulateStop" },
+  "com.unictoclite.control.reset": { action: "reset" },
+  "com.unictoclite.control.subathon-add": { action: "subathonAdd", amount: 60 },
+  "com.unictoclite.control.countdown-start": { action: "countdownStart" },
 };
 
 let socket = null;
@@ -46,7 +46,7 @@ async function kirim(body, context) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 3000);
   try {
-    const res = await fetch(UNICTOC + "/api/control", {
+    const res = await fetch(UNICTOCLITE + "/api/control", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -55,7 +55,7 @@ async function kirim(body, context) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     balas("showOk", context);
   } catch {
-    // UnicToc mati, port beda, atau perintah ditolak: tombol berkedip alert.
+    // UnicTocLite mati, port beda, atau perintah ditolak: tombol berkedip alert.
     balas("showAlert", context);
   } finally {
     clearTimeout(timer);

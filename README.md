@@ -1,6 +1,8 @@
-<h1>Unic<sup>Toc</sup></h1>
+<h1>UnicToc<sup>Lite</sup></h1>
 
-Toolkit TikTok LIVE lokal dalam satu binary Rust. UnicToc menyediakan
+**Bahasa:** Rust · HTML · CSS · JavaScript
+
+Toolkit TikTok LIVE lokal dalam satu binary Rust. UnicTocLite menyediakan
 dashboard Start, Setup, Overlays, Actions, Sounds, Chat, Points, Tools, dan
 Song, lengkap dengan overlay browser source, actions dan events, goal, games,
 poin penonton, TTS, simulator, serta integrasi lokal.
@@ -9,6 +11,71 @@ Tidak terafiliasi dengan TikTok, ByteDance, Euler Stream, Spotify, OBS,
 Streamer.bot, Voicemod, Minecraft, atau Elgato.
 
 ![Overlays](docs/screenshots/overlays.png)
+
+## Preview
+
+Semua screenshot diambil dari aplikasi yang sedang berjalan lokal dengan data
+simulator. Overlay transparan ditampilkan di atas latar netral supaya isinya
+terlihat di README.
+
+### Dashboard
+
+<table>
+<tr>
+<td width="50%"><strong>Start</strong><br><img src="docs/screenshots/start.png" alt="Start"></td>
+<td width="50%"><strong>Setup</strong><br><img src="docs/screenshots/setup.png" alt="Setup"></td>
+</tr>
+<tr>
+<td width="50%"><strong>Overlays</strong><br><img src="docs/screenshots/overlays.png" alt="Overlays"></td>
+<td width="50%"><strong>Actions</strong><br><img src="docs/screenshots/actions.png" alt="Actions"></td>
+</tr>
+<tr>
+<td width="50%"><strong>Sounds</strong><br><img src="docs/screenshots/sounds.png" alt="Sounds"></td>
+<td width="50%"><strong>Chat</strong><br><img src="docs/screenshots/chat.png" alt="Chat"></td>
+</tr>
+<tr>
+<td width="50%"><strong>Points</strong><br><img src="docs/screenshots/points.png" alt="Points"></td>
+<td width="50%"><strong>Tools</strong><br><img src="docs/screenshots/tools.png" alt="Tools"></td>
+</tr>
+<tr>
+<td width="50%"><strong>Song</strong><br><img src="docs/screenshots/song.png" alt="Song"></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### Drawer, editor, picker, dan dock
+
+<table>
+<tr>
+<td width="50%"><strong>Drawer overlay</strong><br><img src="docs/screenshots/drawer-overlay.png" alt="Drawer overlay"></td>
+<td width="50%"><strong>Editor New Action</strong><br><img src="docs/screenshots/actions-modal.png" alt="Editor New Action"></td>
+</tr>
+<tr>
+<td width="50%"><strong>Look picker goal</strong><br><img src="docs/screenshots/look-picker.png" alt="Look picker goal"></td>
+<td width="50%"><strong>Dock OBS</strong><br><img src="docs/screenshots/dock.png" alt="Dock OBS"></td>
+</tr>
+</table>
+
+### Overlay browser source
+
+<table>
+<tr>
+<td width="50%"><strong>Overlay goals</strong><br><img src="docs/screenshots/overlay-goals.png" alt="Overlay goals"></td>
+<td width="50%"><strong>Overlay chat</strong><br><img src="docs/screenshots/overlay-chat.png" alt="Overlay chat"></td>
+</tr>
+<tr>
+<td width="50%"><strong>Overlay counters</strong><br><img src="docs/screenshots/overlay-counters.png" alt="Overlay counters"></td>
+<td width="50%"><strong>Overlay wheel</strong><br><img src="docs/screenshots/overlay-wheel.png" alt="Overlay wheel"></td>
+</tr>
+<tr>
+<td width="50%"><strong>Overlay coin jar</strong><br><img src="docs/screenshots/overlay-coin-jar.png" alt="Overlay coin jar"></td>
+<td width="50%"><strong>Overlay leaderboard</strong><br><img src="docs/screenshots/overlay-leaderboard.png" alt="Overlay leaderboard"></td>
+</tr>
+</table>
+
+### Mobile
+
+<img src="docs/screenshots/mobile.png" alt="UnicTocLite mobile" width="390">
 
 ## Fitur
 
@@ -63,7 +130,7 @@ defensif dan mungkin perlu penyesuaian sesudah sampel live pertama. Kode
 keystroke dan mouse Win32 lolos typecheck terpisah, tetapi binary Windows utuh
 belum dibangun dan diuji di Windows. PWA juga belum diuji dipasang di HP.
 
-UnicToc tidak memposting chat ke TikTok dan tidak memakai cookie sesi atau
+UnicTocLite tidak memposting chat ke TikTok dan tidak memakai cookie sesi atau
 otomasi login. Balasan command hanya masuk antrean lokal. PWA bukan aplikasi
 mobile native yang berjalan di latar.
 
@@ -72,7 +139,7 @@ mobile native yang berjalan di latar.
 Windows, sesudah pasang Rust dari https://rustup.rs:
 
 ```powershell
-cd UnicToc
+cd UnicTocLite
 cargo run --release
 ```
 
@@ -80,7 +147,7 @@ Linux:
 
 ```bash
 source ~/.cargo/env
-cd UnicToc
+cd UnicTocLite
 cargo run --release
 # simulator langsung: SIMULATE=1 cargo run --release
 ```
@@ -97,8 +164,8 @@ pertama.
 | `EULER_API_KEY` | Key Euler Stream untuk live |
 | `HOST`, `PORT` | Default 127.0.0.1 dan 3000 |
 | `SIMULATE=1` | Simulator langsung jalan |
-| `UNICTOC_CONFIG`, `UNICTOC_DATA`, `UNICTOC_SOUNDS`, `UNICTOC_MEDIA` | Path lokal |
-| `UNICTOC_CONTROL_ORIGINS` | Origin plugin lokal tambahan, dipisah koma |
+| `UNICTOCLITE_CONFIG`, `UNICTOCLITE_DATA`, `UNICTOCLITE_SOUNDS`, `UNICTOCLITE_MEDIA` | Path lokal |
+| `UNICTOCLITE_CONTROL_ORIGINS` | Origin plugin lokal tambahan, dipisah koma |
 | `OBS_WEBSOCKET_URL`, `OBS_WEBSOCKET_PASSWORD` | Default ws://127.0.0.1:4455 |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_TOKEN_FILE` | OAuth PKCE; redirect harus sama persis dengan callback lokal yang ditampilkan alur login |
 | `STREAMERBOT_WS_URL`, `STREAMERBOT_PASSWORD` | Default ws://127.0.0.1:8080/ |
@@ -106,7 +173,7 @@ pertama.
 | `MINECRAFT_RCON_ADDR`, `MINECRAFT_RCON_PASSWORD` | Host:port RCON. RCON tidak terenkripsi, pakai jaringan tepercaya |
 
 Secret tidak masuk config, status, log, ekspor default, atau zip. Token
-Spotify default `.unictoc-spotify.json` dan terabaikan git.
+Spotify default `.unictoclite-spotify.json` dan terabaikan git.
 
 ## Keamanan
 
@@ -119,3 +186,9 @@ ulang oleh klien HTTP, jadi DNS rebinding yang berubah di antara cek dan
 koneksi masih mungkin.
 
 Tes: `cargo test`.
+
+## License
+
+MIT, lihat [LICENSE](LICENSE). Dependensi pihak ketiga tetap memakai lisensi
+masing masing; ringkasannya ada di
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,4 +1,4 @@
-// UnicToc: toolkit TikTok LIVE lokal dalam satu binary.
+// UnicTocLite: toolkit TikTok LIVE lokal dalam satu binary.
 // Server HTTP memakai std saja (thread per koneksi), event real-time lewat SSE.
 // Frontend di-embed. File lokal: config.json, data penonton/sesi, dan sounds/.
 
@@ -380,7 +380,7 @@ impl Default for OverlayConfig {
             chat_rtl: false,
             chat_slide: true,
             banner_text: "Selamat datang di live".into(),
-            frame_title: "UnicToc".into(),
+            frame_title: "UnicTocLite".into(),
             frame_color: "#22c55e".into(),
             last_x_type: "gift".into(),
             last_x_count: 5,
@@ -3213,9 +3213,9 @@ impl App {
             .and_then(|raw| serde_json::from_str::<Config>(&raw).ok())
             .map(Config::sanitized)
             .unwrap_or_default();
-        let data_path = std::env::var("UNICTOC_DATA")
+        let data_path = std::env::var("UNICTOCLITE_DATA")
             .map(PathBuf::from)
-            .unwrap_or_else(|_| PathBuf::from("unictoc-data.json"));
+            .unwrap_or_else(|_| PathBuf::from("unictoclite-data.json"));
         let mut data: PersistentData = std::fs::read_to_string(&data_path)
             .ok()
             .and_then(|raw| serde_json::from_str(&raw).ok())
@@ -3227,8 +3227,8 @@ impl App {
             }
         }
         let euler_key = std::env::var("EULER_API_KEY").ok().filter(|k| !k.trim().is_empty());
-        let sounds_dir = std::env::var("UNICTOC_SOUNDS").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("sounds"));
-        let media_dir = std::env::var("UNICTOC_MEDIA").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("media"));
+        let sounds_dir = std::env::var("UNICTOCLITE_SOUNDS").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("sounds"));
+        let media_dir = std::env::var("UNICTOCLITE_MEDIA").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("media"));
         Arc::new_cyclic(|weak| Self {
             inner: Mutex::new(Inner::new(config, data)),
             clients: Mutex::new(Vec::new()),
@@ -3977,11 +3977,11 @@ thread_local! {
 }
 
 /// Origin yang boleh memanggil /api/control dari browser: loopback saja,
-/// plus daftar persis dari UNICTOC_CONTROL_ORIGINS bila plugin lokal punya
+/// plus daftar persis dari UNICTOCLITE_CONTROL_ORIGINS bila plugin lokal punya
 /// origin lain. Situs acak dan origin null tidak lolos secara default,
 /// jadi halaman web lain tidak bisa menekan tombol atau mengganti scene.
 fn control_origin_allowed(origin: &str) -> bool {
-    if std::env::var("UNICTOC_CONTROL_ORIGINS")
+    if std::env::var("UNICTOCLITE_CONTROL_ORIGINS")
         .map(|list| list.split(',').map(str::trim).any(|item| item == origin))
         .unwrap_or(false)
     {
@@ -4160,8 +4160,8 @@ fn delete_file(app: &App, stream: &mut TcpStream, body: &Value, media: bool) {
 }
 
 const MANIFEST: &str = r##"{
-  "name": "UnicToc",
-  "short_name": "UnicToc",
+  "name": "UnicTocLite",
+  "short_name": "UnicTocLite",
   "description": "Toolkit TikTok LIVE lokal",
   "lang": "id",
   "start_url": "/",
@@ -4173,7 +4173,7 @@ const MANIFEST: &str = r##"{
 }
 "##;
 
-const SERVICE_WORKER: &str = r#"const CACHE = "unictoc-v1";
+const SERVICE_WORKER: &str = r#"const CACHE = "unictoclite-v1";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(["/", "/icon.svg", "/manifest.webmanifest"])).then(() => self.skipWaiting()));
 });
@@ -4679,7 +4679,7 @@ fn handle(app: &Arc<App>, stream: &mut TcpStream) {
             } else {
                 match app.integrations.spotify_callback(&code, &state, &redirect_uri(&req)) {
                     Ok(_) => respond(stream, 200, "text/html; charset=utf-8",
-                        "<!doctype html><html lang=\"id\"><meta charset=\"utf-8\"><title>UnicToc</title><body style=\"font-family:system-ui;background:#0d100e;color:#e8f5e9;padding:32px\"><h1>Spotify terhubung</h1><p>Tab ini boleh ditutup. Kembali ke <a style=\"color:#22c55e\" href=\"/\">dashboard UnicToc</a>.</p>"),
+                        "<!doctype html><html lang=\"id\"><meta charset=\"utf-8\"><title>UnicTocLite</title><body style=\"font-family:system-ui;background:#0d100e;color:#e8f5e9;padding:32px\"><h1>Spotify terhubung</h1><p>Tab ini boleh ditutup. Kembali ke <a style=\"color:#22c55e\" href=\"/\">dashboard UnicTocLite</a>.</p>"),
                     Err(message) => error(stream, 502, &message),
                 }
             }
@@ -5209,7 +5209,7 @@ fn handle(app: &Arc<App>, stream: &mut TcpStream) {
                 error(stream, 400, "URL webhook harus http atau https yang valid.");
             } else {
                 integration_result(stream, integrations::send_webhook(url, &json!({
-                    "type": "test", "source": "unictoc", "time": now_ms(),
+                    "type": "test", "source": "unictoclite", "time": now_ms(),
                 })));
             }
         }
@@ -5325,7 +5325,7 @@ fn handle(app: &Arc<App>, stream: &mut TcpStream) {
 }
 
 fn main() {
-    let config_path = std::env::var("UNICTOC_CONFIG")
+    let config_path = std::env::var("UNICTOCLITE_CONFIG")
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("config.json"));
     let app = App::new(config_path);
@@ -5338,7 +5338,7 @@ fn main() {
             std::process::exit(1);
         }
     };
-    println!("UnicToc jalan di http://{host}:{port}");
+    println!("UnicTocLite jalan di http://{host}:{port}");
     println!("Overlay OBS: /overlay/alerts  /overlay/chat  /overlay/goals  dan mode lain di dashboard");
     if app.euler_key.is_none() {
         println!("EULER_API_KEY belum di-set: koneksi live mati, simulator tetap jalan.");

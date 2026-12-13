@@ -13,8 +13,8 @@
         }
       ],
       "SupportedInMultiActions": true,
-      "Tooltip": "Putar roda hadiah UnicToc",
-      "UUID": "com.unictoc.control.spin"
+      "Tooltip": "Putar roda hadiah UnicTocLite",
+      "UUID": "com.unictoclite.control.spin"
     },
     {
       "Controllers": [
@@ -28,8 +28,8 @@
         }
       ],
       "SupportedInMultiActions": true,
-      "Tooltip": "Mulai simulator event UnicToc",
-      "UUID": "com.unictoc.control.simulate-start"
+      "Tooltip": "Mulai simulator event UnicTocLite",
+      "UUID": "com.unictoclite.control.simulate-start"
     },
     {
       "Controllers": [
@@ -43,8 +43,8 @@
         }
       ],
       "SupportedInMultiActions": true,
-      "Tooltip": "Berhentikan simulator event UnicToc",
-      "UUID": "com.unictoc.control.simulate-stop"
+      "Tooltip": "Berhentikan simulator event UnicTocLite",
+      "UUID": "com.unictoclite.control.simulate-stop"
     },
     {
       "Controllers": [
@@ -58,8 +58,8 @@
         }
       ],
       "SupportedInMultiActions": true,
-      "Tooltip": "Reset statistik sesi UnicToc",
-      "UUID": "com.unictoc.control.reset"
+      "Tooltip": "Reset statistik sesi UnicTocLite",
+      "UUID": "com.unictoclite.control.reset"
     },
     {
       "Controllers": [
@@ -73,8 +73,8 @@
         }
       ],
       "SupportedInMultiActions": true,
-      "Tooltip": "Tambah 60 detik ke subathon UnicToc",
-      "UUID": "com.unictoc.control.subathon-add"
+      "Tooltip": "Tambah 60 detik ke subathon UnicTocLite",
+      "UUID": "com.unictoclite.control.subathon-add"
     },
     {
       "Controllers": [
@@ -88,17 +88,17 @@
         }
       ],
       "SupportedInMultiActions": true,
-      "Tooltip": "Mulai countdown UnicToc",
-      "UUID": "com.unictoc.control.countdown-start"
+      "Tooltip": "Mulai countdown UnicTocLite",
+      "UUID": "com.unictoclite.control.countdown-start"
     }
   ],
-  "Author": "UnicToc",
-  "Category": "UnicToc",
+  "Author": "UnicTocLite",
+  "Category": "UnicTocLite",
   "CategoryIcon": "icons/plugin",
   "CodePath": "plugin.html",
-  "Description": "Tombol Stream Deck untuk UnicToc lokal: roda, simulator, reset, subathon, dan countdown lewat http://127.0.0.1:3000/api/control.",
+  "Description": "Tombol Stream Deck untuk UnicTocLite lokal: roda, simulator, reset, subathon, dan countdown lewat http://127.0.0.1:3000/api/control.",
   "Icon": "icons/plugin",
-  "Name": "UnicToc",
+  "Name": "UnicTocLite",
   "OS": [
     {
       "MinimumVersion": "10",
@@ -113,6 +113,6 @@
   "Software": {
     "MinimumVersion": "4.1"
   },
-  "UUID": "com.unictoc.control",
+  "UUID": "com.unictoclite.control",
   "Version": "0.1.0.0"
 }

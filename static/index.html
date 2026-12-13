@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UnicToc</title>
+<title>UnicTocLite</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#131218">
@@ -562,14 +562,14 @@
   }
   .wordmark{white-space:nowrap}.wordmark sup{font-size:.58em;font-weight:700;line-height:0;position:relative;top:-.58em;margin-left:1px;color:var(--accent)}
   #sidebar .brand{flex-direction:column;align-items:center;gap:5px;padding:2px 0 11px}
-  #sidebar .brand h1{display:block;font-size:17px;line-height:1;letter-spacing:-.03em;text-align:center}
+  #sidebar .brand h1{display:block;font-size:12px;line-height:1;letter-spacing:-.03em;text-align:center}
   @media(max-width:900px){#sidebar .brand{display:none}}
 </style>
 </head>
 <body>
-<div id="loading" role="status"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l13 8-13 8z"/></svg></span><span class="spin"></span><span>Menyiapkan UnicToc...</span></div>
+<div id="loading" role="status"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l13 8-13 8z"/></svg></span><span class="spin"></span><span>Menyiapkan UnicTocLite...</span></div>
 <aside id="sidebar">
-  <div class="brand"><span class="mark" id="brand-mark" aria-hidden="true"></span><h1 class="wordmark" aria-label="UnicToc">Unic<sup>Toc</sup></h1></div>
+  <div class="brand"><span class="mark" id="brand-mark" aria-hidden="true"></span><h1 class="wordmark" aria-label="UnicTocLite">UnicToc<sup>Lite</sup></h1></div>
   <nav id="side-nav" aria-label="Menu utama"></nav>
   <div class="side-foot">Lokal di komputer ini. Bunyi dan TTS keluar dari tab ini.</div>
 </aside>
@@ -873,7 +873,7 @@
           <h3>Antrean dan log TTS</h3>
           <p class="status-line" id="tts-queue-status">Antrean kosong.</p>
           <div class="row">
-            <input type="text" id="tts-test-text" value="Halo, ini tes suara UnicToc." aria-label="Teks tes TTS">
+            <input type="text" id="tts-test-text" value="Halo, ini tes suara UnicTocLite." aria-label="Teks tes TTS">
             <button type="button" class="small" id="btn-tts-test">Bacakan</button>
             <button type="button" class="small" id="btn-tts-stop">Berhenti dan kosongkan</button>
           </div>
@@ -928,7 +928,7 @@
     <div class="sec-head"><span class="no">08</span><h2 id="h-commands">Commands dan balasan</h2><span class="hint">balasan lokal saja, tidak dikirim ke TikTok</span></div>
     <div class="panel" style="margin-bottom:16px">
       <h3>Chat Commands</h3>
-      <p class="help" style="margin:0">Hanya command yang didukung server UnicToc. Transfer poin antar penonton dan klaim drop lewat chat belum ada, jadi tidak ditampilkan.</p>
+      <p class="help" style="margin:0">Hanya command yang didukung server UnicTocLite. Transfer poin antar penonton dan klaim drop lewat chat belum ada, jadi tidak ditampilkan.</p>
       <div id="chat-commands"></div>
     </div>
     <div class="grid2">
@@ -1220,7 +1220,7 @@
         <p class="help">Ekspor aman tanpa webhook dan suara per penonton.</p>
         <h4>PWA</h4>
         <p class="status-line" id="pwa-status">Memeriksa dukungan aplikasi terpasang.</p>
-        <div class="row"><button type="button" class="small" id="btn-install" hidden>Pasang UnicToc</button></div>
+        <div class="row"><button type="button" class="small" id="btn-install" hidden>Pasang UnicTocLite</button></div>
       </div>
     </div>
   </section>
@@ -1444,7 +1444,7 @@ async function api(path, opts) {
       redirect: opts.redirect || "follow"
     });
   } catch (e) {
-    if (!opts.quiet) showError("Tidak bisa menghubungi server lokal. Pastikan server UnicToc masih jalan.");
+    if (!opts.quiet) showError("Tidak bisa menghubungi server lokal. Pastikan server UnicTocLite masih jalan.");
     return null;
   }
   if (opts.redirect === "manual" && (res.type === "opaqueredirect" || res.status === 302 || res.status === 0)) return { redirect: true };
@@ -2387,7 +2387,7 @@ function openDrawer(label, path) {
   $("overlay-drawer").hidden = false;
 }
 
-/* Maskot UnicToc sendiri: kucing detektif abstrak, digambar dari bentuk dasar. */
+/* Maskot UnicTocLite sendiri: kucing detektif abstrak, digambar dari bentuk dasar. */
 const MASCOT = '<svg viewBox="0 0 96 84" aria-hidden="true"><path d="M22 30 L18 10 L36 20 Z" fill="#3d3d3d"/><path d="M62 30 L66 10 L48 20 Z" fill="#3d3d3d"/>' +
   '<circle cx="42" cy="42" r="26" fill="#454545"/><rect x="14" y="18" width="56" height="7" rx="3.5" fill="#2aa8c7"/>' +
   '<path d="M24 18 a18 12 0 0 1 36 0 Z" fill="#2aa8c7"/><circle cx="33" cy="42" r="3.2" fill="#f4f4f4"/>' +
@@ -3011,7 +3011,7 @@ async function setupPwa() {
   }
   try {
     await navigator.serviceWorker.register("/sw.js");
-    $("pwa-status").textContent = "Service worker terdaftar. UnicToc bisa dipasang dari menu browser bila tombol pasang tidak muncul.";
+    $("pwa-status").textContent = "Service worker terdaftar. UnicTocLite bisa dipasang dari menu browser bila tombol pasang tidak muncul.";
   } catch (e) {
     $("pwa-status").textContent = "Service worker belum bisa didaftarkan: " + e.message;
   }
@@ -3241,7 +3241,7 @@ function setupExtra() {
   });
   $("btn-config-export").addEventListener("click", async () => {
     const d = await api("/api/config/export" + areaQuery("?"));
-    if (d) downloadJson("unictoc-config.json", d);
+    if (d) downloadJson("unictoclite-config.json", d);
   });
   $("btn-gifts-refresh").addEventListener("click", loadGifts);
   loadGifts();
@@ -3281,7 +3281,7 @@ function setupExtra() {
     const name = $("profile-name").value.trim();
     if (!name) { showError("Isi nama profil dulu."); return; }
     const d = await api("/api/profiles/export?name=" + encodeURIComponent(name) + areaQuery("&"));
-    if (d) downloadJson("unictoc-profil-" + name + ".json", d);
+    if (d) downloadJson("unictoclite-profil-" + name + ".json", d);
   });
   $("btn-profile-undo").addEventListener("click", async () => {
     const d = await api("/api/profiles/undo", { method: "POST", body: {} });

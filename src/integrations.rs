@@ -1,4 +1,4 @@
-//! Integrasi lokal UnicToc: OBS WebSocket v5, Streamer.bot, Voicemod,
+//! Integrasi lokal UnicTocLite: OBS WebSocket v5, Streamer.bot, Voicemod,
 //! Spotify PKCE, webhook, dan keystroke Windows.
 //!
 //! Format protokol mengikuti dokumentasi resmi tiap layanan. Secret hanya dari env atau file token lokal, tidak pernah
@@ -75,7 +75,7 @@ impl Integrations {
     pub fn new() -> Self {
         ensure_crypto();
         let token_file = PathBuf::from(
-            env_var("SPOTIFY_TOKEN_FILE").unwrap_or_else(|| ".unictoc-spotify.json".into()),
+            env_var("SPOTIFY_TOKEN_FILE").unwrap_or_else(|| ".unictoclite-spotify.json".into()),
         );
         let spotify = load_spotify(&token_file);
         Self {
@@ -196,7 +196,7 @@ impl Integrations {
         let mut identify = json!({ "rpcVersion": server_rpc.min(1) });
         if let Some(auth) = d.get("authentication") {
             let password = self.obs_password.as_deref().ok_or(
-                "OBS meminta password: isi OBS_WEBSOCKET_PASSWORD lalu jalankan ulang UnicToc",
+                "OBS meminta password: isi OBS_WEBSOCKET_PASSWORD lalu jalankan ulang UnicTocLite",
             )?;
             let salt = auth.get("salt").and_then(Value::as_str).unwrap_or("");
             let challenge = auth.get("challenge").and_then(Value::as_str).unwrap_or("");
@@ -694,7 +694,7 @@ pub fn send_webhook(url: &str, payload: &Value) -> Result<Value, String> {
     // Nama host juga dicek hasil DNS-nya, bukan cuma IP literal.
     // shortcut: ureq me-resolve ulang saat connect, jadi DNS yang berubah di
     // antara dua langkah ini masih bisa lolos. Naikkan ke connect ke IP
-    // hasil cek bila UnicToc pernah menghadap jaringan tidak tepercaya.
+    // hasil cek bila UnicTocLite pernah menghadap jaringan tidak tepercaya.
     let addrs: Vec<_> = (parsed.host.as_str(), parsed.port)
         .to_socket_addrs()
         .map_err(|_| "webhook: host tidak ketemu".to_string())?
@@ -802,7 +802,7 @@ pub fn keystroke(key: &str) -> Result<Value, String> {
     {
         let _ = parsed;
         Err(format!(
-            "keystroke hanya jalan di Windows, UnicToc ini jalan di {}",
+            "keystroke hanya jalan di Windows, UnicTocLite ini jalan di {}",
             env::consts::OS
         ))
     }
@@ -1156,7 +1156,7 @@ fn http_agent(timeout: Duration, max_redirects: u32, use_proxy: bool) -> ureq::A
         .timeout_global(Some(timeout))
         .http_status_as_error(false)
         .max_redirects(max_redirects)
-        .user_agent("UnicToc/0.1");
+        .user_agent("UnicTocLite/0.1");
     if !use_proxy {
         // Webhook langsung, supaya validasi host dan DNS di atas berarti.
         builder = builder.proxy(None);
@@ -1419,7 +1419,7 @@ fn now_secs() -> u64 {
 
 fn next_id() -> String {
     static N: AtomicU64 = AtomicU64::new(1);
-    format!("unictoc-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed))
+    format!("unictoclite-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed))
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -1700,7 +1700,7 @@ mod tests {
         assert!(!valid_spotify_uri("spotify:track:../x"));
         assert!(!valid_spotify_uri("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"));
 
-        let dir = env::temp_dir().join(format!("unictoc-spotify-test-{}", std::process::id()));
+        let dir = env::temp_dir().join(format!("unictoclite-spotify-test-{}", std::process::id()));
         let mut i = blank();
         i.spotify_token_file = dir.join("token.json");
         i.save_spotify(&fresh).unwrap();
